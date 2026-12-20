@@ -4,7 +4,7 @@
 
 A learning project exploring whether a feed-forward neural network can outperform a simpler machine-learning baseline on tabular e-commerce session data. The goal is to predict whether a website visit ends in a purchase.
 
-> **Project status:** Model training and validation completed. Final evaluation on the held-out test set is not yet documented.
+> **Project status:** Baseline and MLP trained; validation and held-out test-set evaluation documented. This is an educational experiment, not a deployed model.
 
 ## Dataset
 
@@ -26,7 +26,7 @@ Because the target is imbalanced, **accuracy alone is not sufficient**. Precisio
 4. **Baseline** — `LogisticRegression(max_iter=1000, random_state=42)` inside an scikit-learn pipeline.
 5. **Neural network** — TensorFlow/Keras `Sequential` multilayer perceptron (MLP).
 6. **Training** — Adam optimizer, binary cross-entropy, validation monitoring and early stopping.
-7. **Evaluation** — classification metrics, learning curves and confusion-matrix comparison.
+7. **Evaluation** — accuracy, precision, recall, F1-score, PR-AUC and ROC-AUC on validation and held-out test data, plus learning curves and confusion-matrix comparisons.
 
 ### Neural-network architecture
 
@@ -41,20 +41,35 @@ Training uses `binary_crossentropy`, the Adam optimizer and a maximum of 100 epo
 
 ## Results
 
-**Validation-set results** recorded in [`sample.ipynb`](sample.ipynb):
+The dataset was split using stratification into **64% training**, **16% validation** and **20% held-out test** (2,466 test sessions). Both models were trained on the training subset. The results below come from the outputs saved in [`sample.ipynb`](sample.ipynb). The MLP uses a **0.5** classification threshold.
 
-| Metric | Logistic Regression | Neural Network |
+### Held-out test set — final evaluation
+
+| Metric | Logistic Regression | Neural Network (MLP) |
 | --- | ---: | ---: |
-| Accuracy | 0.8804 | **0.9052** |
-| Precision (purchase class) | 0.7143 | **0.7418** |
-| Recall (purchase class) | 0.3770 | **0.5934** |
-| F1-score (purchase class) | 0.4936 | **0.6594** |
-| PR-AUC | 0.6495 | **0.7426** |
-| ROC-AUC | 0.8910 | **0.9280** |
+| Accuracy | 0.8812 | **0.8950** |
+| Precision (purchase class) | **0.7405** | 0.7189 |
+| Recall (purchase class) | 0.3586 | **0.5288** |
+| F1-score (purchase class) | 0.4832 | **0.6094** |
+| PR-AUC | 0.6249 | **0.6993** |
+| ROC-AUC | 0.8879 | **0.9088** |
 
-In this validation experiment, the neural network outperformed the Logistic Regression baseline across the reported metrics. In particular, recall for purchasing sessions increased from **0.3770 to 0.5934**.
+**Interpretation:** The MLP detects a larger share of sessions ending in a purchase (recall **52.88% vs 35.86%**) and achieves a better F1-score and PR-AUC. The Logistic Regression baseline has slightly **higher precision** (74.05% vs 71.89%), so the neural network does **not** outperform the baseline on every metric. Both models still miss many purchase sessions at the default 0.5 threshold.
 
-These numbers are **validation results, not final held-out test performance**. They should not be treated as evidence of production readiness or as a guarantee that the neural network will perform better on other datasets.
+### Validation set — model development
+
+| Metric | Logistic Regression | Neural Network (MLP) |
+| --- | ---: | ---: |
+| Accuracy | 0.8804 | **0.9042** |
+| Precision (purchase class) | 0.7143 | **0.7500** |
+| Recall (purchase class) | 0.3770 | **0.5705** |
+| F1-score (purchase class) | 0.4936 | **0.6480** |
+| PR-AUC | 0.6495 | **0.7361** |
+| ROC-AUC | 0.8910 | **0.9246** |
+
+The test results are generally below validation for the MLP (for example, F1 **0.6480 → 0.6094**), but the main finding is consistent: in this particular split the MLP achieves better recall and F1 than the Logistic Regression baseline.
+
+**Limitations:** These are results on one train/validation/test split, not cross-validated estimates. Test scores are an evaluation of this trained model, **not** evidence of deployment readiness or expected business uplift. Any future model/threshold tuning should use training and validation data rather than repeatedly optimizing against the test set.
 
 ## Run locally
 
@@ -109,8 +124,8 @@ These numbers are **validation results, not final held-out test performance**. T
 
 ## Limitations and next steps
 
-- **Complete the final test-set evaluation** after model selection.
-- **Review feature typing:** some columns containing integer codes represent categories, and `Weekend` is Boolean. The current column selection should be checked to ensure all intended features are included and correctly encoded.
+- **Keep the test set untouched during further tuning.** A first held-out test evaluation is now documented; any new architecture or threshold choices should be selected with validation or cross-validation.
+- **Review feature typing:** some columns containing integer codes represent categories; the current pipeline treats them as numeric. Also, `Weekend` is Boolean and may be dropped by `ColumnTransformer` because it is not selected by either column list. The code should be reviewed so all intended features are encoded correctly. This is a potential improvement, not a claim that the current test scores used the corrected pipeline.
 - **Check feature availability at inference time**, especially behavior-derived variables such as `PageValues`, to avoid target leakage in a real-time prediction scenario.
 - Experiment with smaller MLP architectures, learning rate, regularization and decision thresholds.
 - Document reproducibility settings and simplify the dependency file.
